@@ -6,7 +6,7 @@ from datetime import datetime
 from database import SessionLocal, Log, Employee
 
 db = SessionLocal()
-FACES_DIR = r"C:\Users\User\SmartGateAI\app\faces"
+FACES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "faces")
 
 TODAY_START = datetime.combine(datetime.now().date(), datetime.min.time())
 TODAY_END = datetime.combine(datetime.now().date(), datetime.max.time())

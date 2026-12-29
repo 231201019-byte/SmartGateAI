@@ -2,8 +2,11 @@ from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, 
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime
+import os
 
-DATABASE_URL = "sqlite:///./smartgate.db"
+# Скрипт кайсы папкадан иштетилсе да, дайыма долбоордун негизги папкасындагы smartgate.db колдонулат
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATABASE_URL = "sqlite:///" + os.path.join(PROJECT_DIR, "smartgate.db").replace("\\", "/")
 
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
