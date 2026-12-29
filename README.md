@@ -1,110 +1,111 @@
 # SmartGate AI
 
-Камера аркылуу кызматкерлерди жүзүнөн таанып, алардын келген-кеткен убактысын автоматтык түрдө каттаган жана кечигүүлөр үчүн айып пулду эсептеген система.
+A camera-based attendance system that recognizes employees by their face, automatically logs when they arrive and leave, and calculates fines for being late.
 
-## Мүмкүнчүлүктөрү
+## Features
 
-- **Жүз таануу** — OpenCV (Haar cascade + LBPH) менен камерадагы кызматкерди `app/faces/` папкасындагы сүрөттөрү боюнча тааныйт.
-- **Кирүү / чыгуу журналы** — кызматкер биринчи көрүнгөндө `CHECK_IN`, кадрдан 15 секунддан ашык жоголгондо `CHECK_OUT` жазылат. Күнүнө бирден гана жазуу сакталат.
-- **Кечигүү жана айып пул** — ар бир кызматкердин иш башталган убактысы жана мүнөтүнө айып пулу бар; кечиккен мүнөттөр автоматтык эсептелет.
-- **Веб-панель** — бүгүнкү журнал, азыр офисте отургандар, кечиккендер жана айлык отчет.
-- **CSV экспорт** — айлык отчетту (иштеген күндөр, жалпы саат) Excel'де ачылуучу файл катары жүктөп алуу.
-- **Тажрыйба модулдары** — YOLOv8 менен адамды аныктоо жана жөнөкөй anti-spoofing (жасалма сүрөттү аныктоо) текшерүүсү (`app/core/`).
+- **Face recognition** — uses OpenCV (Haar cascade + LBPH) to recognize employees on camera from their photos in `app/faces/`.
+- **Check-in / check-out log** — a `CHECK_IN` is recorded when an employee is first seen, and a `CHECK_OUT` when they have been out of frame for more than 15 seconds. Only one of each is stored per day.
+- **Lateness and fines** — each employee has a work start time and a fine per minute; minutes late are calculated automatically.
+- **Web dashboard** — today's log, who is in the office right now, who was late, and a monthly report.
+- **CSV export** — download the monthly report (days worked, total hours) as a file that opens in Excel.
+- **Experimental modules** — person detection with YOLOv8 and a simple anti-spoofing (fake photo) check (`app/core/`).
 
-## Технологиялар
+## Tech stack
 
 Python · FastAPI · Uvicorn · SQLAlchemy · SQLite · OpenCV · Ultralytics YOLOv8 · HTML/JS
 
-## Долбоордун түзүлүшү
+## Project structure
 
 ```
 SmartGateAI/
-├── add_employee.py          # Базага бир кызматкер кошуу
-├── yolov8n.pt               # YOLOv8 nano модели
-├── smartgate.db             # SQLite базасы (веб-сервер колдонот)
+├── add_employee.py          # Add a single employee to the database
+├── requirements.txt         # Python dependencies
+├── yolov8n.pt               # YOLOv8 nano model
+├── smartgate.db             # SQLite database (used by the web server)
 └── app/
-    ├── main.py              # FastAPI сервер жана API
-    ├── detect.py            # Камера менен жүз таануу (негизги скрипт)
-    ├── database.py          # Маалымат базасынын моделдери
-    ├── seed_users.py        # Мисал кызматкерлерди кошуу
-    ├── index.html           # Веб-панель
+    ├── main.py              # FastAPI server and API
+    ├── detect.py            # Face recognition from the camera (main script)
+    ├── database.py          # Database models
+    ├── seed_users.py        # Add sample employees
+    ├── index.html           # Web dashboard
     ├── templates/index.html
-    ├── faces/               # Кызматкерлердин сүрөттөрү (<Аты>.jpg)
+    ├── faces/               # Employee photos (<Name>.jpg)
     └── core/
-        ├── camera_test.py           # Камераны текшерүү
-        ├── face_detection_test.py   # YOLOv8 менен адамды аныктоо
-        ├── face_encoder.py          # face_recognition менен жүз векторлору
-        └── smart_recognizer.py      # YOLO + anti-spoofing + базага жазуу
+        ├── camera_test.py           # Camera test
+        ├── face_detection_test.py   # Person detection with YOLOv8
+        ├── face_encoder.py          # Face embeddings with face_recognition
+        └── smart_recognizer.py      # YOLO + anti-spoofing + database logging
 ```
 
-## Орнотуу
+## Installation
 
-Python 3.10+ жана веб-камера керек.
+Requires Python 3.10+ and a webcam.
 
 ```powershell
 git clone https://github.com/231201019-byte/SmartGateAI.git
 cd SmartGateAI
 python -m venv venv
 venv\Scripts\activate
-pip install fastapi uvicorn sqlalchemy numpy opencv-contrib-python ultralytics
+pip install -r requirements.txt
 ```
 
-> `cv2.face` (LBPH таануучу) үчүн `opencv-contrib-python` пакети керек.
-> `app/core/face_encoder.py` колдонуу үчүн кошумча `pip install face_recognition` керек.
+> The LBPH recognizer (`cv2.face`) needs the `opencv-contrib-python` package. If `opencv-python` is already installed, uninstall it first: `pip uninstall opencv-python`.
+> To use `app/core/face_encoder.py`, also run `pip install face_recognition`.
 
-## Колдонуу
+## Usage
 
-### 1. Кызматкерлерди кошуу
+### 1. Add employees
 
-`add_employee.py` ичиндеги маалыматты өзгөртүп иштетиңиз:
+Edit the details in `add_employee.py` and run it:
 
 ```powershell
 python add_employee.py
 ```
 
-Же мисал кызматкерлерди кошуу:
+Or add the sample employees:
 
 ```powershell
 cd app
 python seed_users.py
 ```
 
-Андан кийин ар бир кызматкердин сүрөтүн `app/faces/` папкасына анын аты менен салыңыз (мисалы, `Apiza.jpg`). Сүрөтү жок кызматкер таанылбайт.
+Then put each employee's photo in `app/faces/`, named after them (for example `Apiza.jpg`). Employees without a photo are not recognized.
 
-### 2. Камераны иштетүү
+### 2. Start the camera
 
 ```powershell
 cd app
 python detect.py
 ```
 
-Таанылган кызматкер жашыл, белгисиз адам кызыл рамка менен көрсөтүлөт. Чыгуу үчүн `q` баскычын басыңыз.
+Recognized employees are shown with a green box, unknown people with a red box. Press `q` to quit.
 
-### 3. Веб-панелди ачуу
+### 3. Open the web dashboard
 
-Долбоордун негизги папкасынан:
+From the project root:
 
 ```powershell
 uvicorn app.main:app --reload
 ```
 
-Браузерден ачыңыз: http://127.0.0.1:8000
+Then open http://127.0.0.1:8000 in your browser.
 
 ## API
 
-| Метод | Дарек | Сүрөттөмө |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/` | Веб-панель |
-| GET | `/api/logs` | Бүгүнкү журнал жана жалпы айып пул |
-| GET | `/api/present-employees` | Азыр офисте отургандар |
-| GET | `/api/today-late` | Бүгүн кечиккендер |
-| GET | `/api/monthly-report` | Учурдагы айдын отчету |
-| GET | `/export/monthly_report` | Айлык отчет CSV форматында |
+| GET | `/` | Web dashboard |
+| GET | `/api/logs` | Today's log and total fines |
+| GET | `/api/present-employees` | Employees currently in the office |
+| GET | `/api/today-late` | Employees who were late today |
+| GET | `/api/monthly-report` | Report for the current month |
+| GET | `/export/monthly_report` | Monthly report as CSV |
 
-FastAPI'дин автоматтык документациясы: http://127.0.0.1:8000/docs
+FastAPI's interactive docs: http://127.0.0.1:8000/docs
 
-## Маалымат базасы
+## Database
 
-- **employees** — аты, кызматы, иш башталган/аяктаган убакыт, мүнөтүнө айып пул, офистеби же жокпу.
-- **logs** — кызматкердин аты, жазуунун түрү (`CHECK_IN`, `CHECK_OUT`, `SECURITY_ALERT`), убакыт, таануу тактыгы, кечигүү мүнөттөрү, айып пул.
-- **admins** — администраторлор.
+- **employees** — name, role, work start/end time, fine per minute, whether they are in the office.
+- **logs** — employee name, entry type (`CHECK_IN`, `CHECK_OUT`, `SECURITY_ALERT`), timestamp, recognition confidence, minutes late, fine amount.
+- **admins** — administrator accounts.
