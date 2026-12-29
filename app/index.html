@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGate AI - Enterprise ERP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; }
+        .card { border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.08); }
+        .table-container, .form-container { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+    <div class="container my-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="fw-bold text-dark">SmartGate AI</h1>
+                <p class="text-muted mb-0">Ишкананы башкаруу жана биометрикалык анализ системасы</p>
+            </div>
+            <!-- EXCEL ЖҮКТӨӨ БАСКЫЧЫ -->
+            <a href="/export/monthly_report" class="btn btn-success fw-bold">📊 Айлык отчетту жүктөө</a>
+        </div>
+
+        <!-- СТАТИСТИКА -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white p-3">
+                    <h6>Жалпы Каттоолор</h6>
+                    <h3 id="total-logs">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white p-3">
+                    <h6>Келгендер (Check-In)</h6>
+                    <h3 id="real-count">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-danger text-white p-3">
+                    <h6>Кеткендер (Check-Out)</h6>
+                    <h3 id="fake-count">0</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-dark p-3">
+                    <h6>Жалпы Айып Пул</h6>
+                    <h3 id="total-fines">0 сом</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- СҮРӨТҮ МЕНЕН ЖАҢЫ КЫЗМАТКЕР КОШУУ ФОРМАСЫ -->
+        <div class="form-container mb-4">
+            <h5 class="fw-bold text-primary mb-3">+ Жаңы Кызматкер жана Жүзүн Таануу Сүрөтүн Кошуу</h5>
+            <form action="/add_employee" method="post" enctype="multipart/form-data" class="row g-3">
+                <div class="col-md-2">
+                    <input type="text" name="name" class="form-control" placeholder="Аты-жөнү" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="text" name="role" class="form-control" placeholder="Кызматы" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-0">Келүү убактысы</label>
+                    <input type="time" name="work_start_time" class="form-control" value="09:00" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-0">Кетүү убактысы</label>
+                    <input type="time" name="work_end_time" class="form-control" value="18:00" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-0">Сүрөтү (Face)</label>
+                    <input type="file" name="file" class="form-control" accept="image/*" required>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Сактоо</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- ТАБЛИЦА -->
+        <div class="table-container">
+            <h4 class="mb-4 fw-bold text-secondary">Live-лента: кирүү, чыгуу жана фото алдоо аракеттери</h4>
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Аты-жөнү</th>
+                        <th>Бөлүмү</th>
+                        <th>График</th>
+                        <th>Убактысы</th>
+                        <th>Окуя</th>
+                        <th>Кечигүү</th>
+                        <th>Айып пул</th>
+                    </tr>
+                </thead>
+                <tbody id="logs-table-body">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <div class="col-lg-6">
+                <div class="table-container h-100">
+                    <h4 class="mb-4 fw-bold text-success">Азыр офисте ким бар?</h4>
+                    <table class="table table-hover">
+                        <thead><tr><th>Кызматкер</th><th>Кызматы</th><th>Графиги</th></tr></thead>
+                        <tbody id="office-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="table-container h-100">
+                    <h4 class="mb-4 fw-bold text-danger">Бүгүнкү кечиккендер</h4>
+                    <table class="table table-hover">
+                        <thead><tr><th>Кызматкер</th><th>Келген убактысы</th><th>Кечигүү</th><th>Айып пул</th></tr></thead>
+                        <tbody id="late-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="table-container">
+                    <h4 class="mb-4 fw-bold text-primary">Айлык табель</h4>
+                    <table class="table table-hover">
+                        <thead><tr><th>Кызматкер</th><th>Иштеген күндөр</th><th>Жалпы саат</th></tr></thead>
+                        <tbody id="monthly-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchLogs() {
+            try {
+                const response = await fetch('/api/logs');
+                const data = await response.json();
+                
+                document.getElementById('total-logs').innerText = data.жалпы_жазуулар;
+                document.getElementById('total-fines').innerText = data.жалпы_айып_пул + " сом";
+                
+                let checkIn = 0, checkOut = 0;
+                const tbody = document.getElementById('logs-table-body');
+                tbody.innerHTML = '';
+
+                data.журнал.forEach(log => {
+                    if (log["Түрү"] === "CHECK_IN") checkIn++;
+                    if (log["Түрү"] === "CHECK_OUT") checkOut++;
+
+                    const badgeColor = log["Чыныгылык (Real)"] === "Fake!" ? "bg-danger" : log["Түрү"] === "CHECK_IN" ? "bg-success" : "bg-info";
+                    const delayBadge = log["Кечигүү"] !== "Өз убагында" ? "bg-warning text-dark" : "bg-light text-dark";
+
+                    const row = `
+                        <tr>
+                            <td>${log["ID"]}</td>
+                            <td><strong>${log["Аты-жөнү"]}</strong></td>
+                            <td><span class="badge bg-secondary">${log["Кызматы"]}</span></td>
+                            <td><code>${log["Графиги"]}</code></td>
+                            <td>${log["Убактысы"]}</td>
+                            <td><span class="badge ${badgeColor}">${log["Чыныгылык (Real)"] === "Fake!" ? "⚠ Фото алдоо аракети" : log["Түрү"]}</span></td>
+                            <td><span class="badge ${delayBadge}">${log["Кечигүү"]}</span></td>
+                            <td class="text-danger fw-bold">${log["Айып пул"]}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+
+                document.getElementById('real-count').innerText = checkIn;
+                document.getElementById('fake-count').innerText = checkOut;
+
+            } catch (error) {
+                console.error("Ката:", error);
+            }
+        }
+
+        async function fetchMonitoring() {
+            const [officeResponse, lateResponse, monthlyResponse] = await Promise.all([
+                fetch('/api/present-employees'),
+                fetch('/api/today-late'),
+                fetch('/api/monthly-report')
+            ]);
+            const office = await officeResponse.json();
+            const late = await lateResponse.json();
+            const monthly = await monthlyResponse.json();
+
+            document.getElementById('office-table-body').innerHTML = office.length
+                ? office.map(employee => `<tr><td>${employee.name}</td><td>${employee.role}</td><td>${employee.work_start_time} - ${employee.work_end_time}</td></tr>`).join('')
+                : '<tr><td colspan="3" class="text-muted">Азыр офисте эч ким жок</td></tr>';
+            document.getElementById('late-table-body').innerHTML = late.length
+                ? late.map(item => `<tr><td>${item.name}</td><td>${item.time}</td><td>${item.minutes_late} мин</td><td>${item.fine} сом</td></tr>`).join('')
+                : '<tr><td colspan="4" class="text-muted">Бүгүн кечиккендер жок</td></tr>';
+            document.getElementById('monthly-table-body').innerHTML = monthly.length
+                ? monthly.map(item => `<tr><td>${item.name}</td><td>${item.days}</td><td>${item.hours}</td></tr>`).join('')
+                : '<tr><td colspan="3" class="text-muted">Бул айда маалымат жок</td></tr>';
+        }
+
+        fetchLogs();
+        fetchMonitoring();
+        setInterval(fetchLogs, 3000);
+        setInterval(fetchMonitoring, 10000);
+    </script>
+</body>
+</html>

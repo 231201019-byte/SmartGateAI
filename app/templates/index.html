@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGate AI - Enterprise Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .stat-card { border-radius: 12px; border: none; color: white; transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-3px); }
+        .bg-blue { background: linear-gradient(135deg, #1e3c72, #2a5298); }
+        .bg-green { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .bg-red { background: linear-gradient(135deg, #eb3941, #f15e64); }
+        .bg-yellow { background: linear-gradient(135deg, #f8b500, #fce043); color: #333 !important; }
+        .nav-tabs .nav-link { font-weight: 600; color: #495057; border-radius: 8px 8px 0 0; }
+        .nav-tabs .nav-link.active { background-color: #ffffff; color: #0d6efd; border-bottom: 3px solid #0d6efd; }
+        .table-custom { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .badge-checkin { background-color: #198754; }
+        .badge-checkout { background-color: #dc3545; }
+        .badge-spoof { background-color: #d63384; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid py-4 px-4">
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold m-0"><i class="fa-solid fa-shield-halved text-primary me-2"></i>SmartGate AI</h2>
+            <p class="text-muted m-0">Автоматташтырылган кызматкерлерди контролдоо жана коопсуздук тутуму</p>
+        </div>
+        <a href="/export/monthly_report" class="btn btn-success btn-lg shadow-sm">
+            <i class="fa-solid fa-file-excel me-2"></i>Айлык Табель Жүктөө (Excel)
+        </a>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card bg-blue p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-uppercase fw-bold opacity-75">Жалпы Каттоолор</small>
+                        <h2 class="fw-bold mb-0" id="stat-total-logs">0</h2>
+                    </div>
+                    <i class="fa-solid fa-list-check fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card bg-green p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-uppercase fw-bold opacity-75">Азыр Офисте Бар</small>
+                        <h2 class="fw-bold mb-0" id="stat-in-office">0</h2>
+                    </div>
+                    <i class="fa-solid fa-user-check fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card bg-red p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-uppercase fw-bold opacity-75">Коркунучтар (Fake)</small>
+                        <h2 class="fw-bold mb-0" id="stat-spoofs">0</h2>
+                    </div>
+                    <i class="fa-solid fa-triangle-exclamation fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card bg-yellow p-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-uppercase fw-bold opacity-75">Жалпы Айып Пул</small>
+                        <h2 class="fw-bold mb-0" id="stat-total-fines">0 сом</h2>
+                    </div>
+                    <i class="fa-solid fa-wallet fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- КЫЗМАТКЕР КОШУУ ФОРМАСЫ -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="fw-bold text-primary mb-3"><i class="fa-solid fa-user-plus me-2"></i>Жаңы Кызматкер Кошуу</h5>
+            <form action="/add_employee" method="post" enctype="multipart/form-data" class="row g-2">
+                <div class="col-md-3">
+                    <input type="text" name="name" class="form-control" placeholder="Аты-жөнү (мисалы: Apiza)" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="role" class="form-control" placeholder="Кызматы (мисалы: Менеджер)" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="time" name="work_start_time" value="09:00" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <input type="time" name="work_end_time" value="18:00" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">Сактоо</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ТАБЛИЦАЛАР ЖАНА МОНИТОРИНГ (ВКЛАДКАЛАР) -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pt-3">
+            <ul class="nav nav-tabs card-header-tabs" id="mainTabs" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active" id="live-tab" data-bs-toggle="tab" data-bs-target="#live-pane">
+                        <i class="fa-solid fa-stream me-2"></i>Live-Лента (Бардык Каттоолор)
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="office-tab" data-bs-toggle="tab" data-bs-target="#office-pane">
+                        <i class="fa-solid fa-building-user me-2 text-success"></i>Азыр Офисте Ким Бар?
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="late-tab" data-bs-toggle="tab" data-bs-target="#late-pane">
+                        <i class="fa-solid fa-clock me-2 text-danger"></i>Бүгүнкү Кечиккендер
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body p-0">
+            <div class="tab-content" id="mainTabsContent">
+                
+                <!-- 1. LIVE ЛЕНТА -->
+                <div class="tab-pane fade show active" id="live-pane">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 text-center">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Аты-жөнү</th>
+                                    <th>Кызматы</th>
+                                    <th>График</th>
+                                    <th>Убактысы</th>
+                                    <th>Статус</th>
+                                    <th>Кечигүү</th>
+                                    <th>Айып пул</th>
+                                    <th>Чыныгылык</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-body">
+                                <tr><td colspan="9" class="text-muted py-4">Маалымат жүктөлүүдө...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 2. АЗЫР ОФИСТЕ КИМ БАР -->
+                <div class="tab-pane fade" id="office-pane">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 text-center">
+                            <thead class="bg-primary text-white">
+                                <tr>
+                                    <th>Кызматкер</th>
+                                    <th>Кызматы</th>
+                                    <th>Графиги</th>
+                                    <th>Статусу</th>
+                                </tr>
+                            </thead>
+                            <tbody id="office-body">
+                                <tr><td colspan="4" class="text-muted py-4">Имараттын ичинде эч ким жок</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 3. БҮГҮНКҮ КЕЧИККЕНДЕР -->
+                <div class="tab-pane fade" id="late-pane">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 text-center">
+                            <thead class="bg-danger text-white">
+                                <tr>
+                                    <th>Кызматкер</th>
+                                    <th>Кызматы</th>
+                                    <th>Келген Убактысы</th>
+                                    <th>Кечигүү (мүнөт)</th>
+                                    <th>Айып Пул (сом)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="late-body">
+                                <tr><td colspan="5" class="text-muted py-4">Бүгүн кечиккендер жок</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    async function loadData() {
+        try {
+            // 1. Live Logs
+            const resLogs = await fetch('/api/logs');
+            const dataLogs = await resLogs.json();
+            
+            document.getElementById('stat-total-logs').innerText = dataLogs.жалпы_жазуулар;
+            document.getElementById('stat-total-fines').innerText = dataLogs.жалпы_айып_пул + ' сом';
+
+            let spoofCount = 0;
+            let logsHtml = '';
+            
+            dataLogs.журнал.forEach(log => {
+                let badgeClass = 'badge-checkin';
+                if (log.Түрү === 'CHECK_OUT') badgeClass = 'badge-checkout';
+                if (log.Түрү === 'SPOOF_ATTEMPT') {
+                    badgeClass = 'badge-spoof';
+                    spoofCount++;
+                }
+
+                logsHtml += `
+                    <tr>
+                        <td>${log.ID}</td>
+                        <td class="fw-bold">${log['Аты-жөнү']}</td>
+                        <td><span class="badge bg-secondary">${log.Кызматы}</span></td>
+                        <td class="small text-muted">${log.Графиги}</td>
+                        <td>${log.Убактысы}</td>
+                        <td><span class="badge ${badgeClass}">${log.Түрү}</span></td>
+                        <td class="fw-bold text-warning">${log.Кечигүү}</td>
+                        <td class="fw-bold text-danger">${log['Айып пул']}</td>
+                        <td>${log['Чыныгылык (Real)'] === 'Чыныгы' ? '<span class="text-success fw-bold">✔ Чыныгы</span>' : '<span class="text-danger fw-bold">⚠ Fake!</span>'}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('logs-body').innerHTML = logsHtml || '<tr><td colspan="9">Жазуу жок</td></tr>';
+            document.getElementById('stat-spoofs').innerText = spoofCount;
+
+            // 2. Who is in office
+            const resOffice = await fetch('/api/who_is_in');
+            const dataOffice = await resOffice.json();
+            document.getElementById('stat-in-office').innerText = dataOffice.length;
+
+            let officeHtml = '';
+            dataOffice.forEach(emp => {
+                officeHtml += `
+                    <tr>
+                        <td class="fw-bold">${emp.name}</td>
+                        <td>${emp.role}</td>
+                        <td>${emp.start} - 18:00</td>
+                        <td><span class="badge bg-success">Офисте Ичинде</span></td>
+                    </tr>
+                `;
+            });
+            document.getElementById('office-body').innerHTML = officeHtml || '<tr><td colspan="4" class="text-muted py-3">Офисте эч ким жок</td></tr>';
+
+            // 3. Today's Lates
+            const resLate = await fetch('/api/today_lates');
+            const dataLate = await resLate.json();
+
+            let lateHtml = '';
+            dataLate.forEach(emp => {
+                lateHtml += `
+                    <tr>
+                        <td class="fw-bold">${emp.name}</td>
+                        <td>${emp.role}</td>
+                        <td>${emp.check_in_time}</td>
+                        <td class="fw-bold text-danger">${emp.delay_minutes} мин</td>
+                        <td class="fw-bold text-danger">${emp.fine} сом</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('late-body').innerHTML = lateHtml || '<tr><td colspan="5" class="text-muted py-3">Бүгүн кечиккендер жок</td></tr>';
+
+        } catch (err) {
+            console.error('Ката чыкты:', err);
+        }
+    }
+
+    // Ар 3 секунд сайын автоматтык түрдө жаңылап турат
+    setInterval(loadData, 3000);
+    loadData();
+</script>
+
+</body>
+</html>
